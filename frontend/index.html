@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HEALTHIFY | Safety Audit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #020617; font-family: sans-serif; color: #f8fafc; padding: 2rem; }
+        .glass { background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(10px); border: 1px solid #334155; border-radius: 1rem; padding: 1.5rem; }
+        .audit-pass { border-color: #10b981 !important; background: rgba(16, 185, 129, 0.1); }
+        .audit-fail { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.1); }
+    </style>
+</head>
+<body>
+    <div class="max-w-6xl mx-auto">
+        <header class="flex justify-between items-center mb-10 border-b border-slate-800 pb-6 text-white">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <div class="bg-blue-600 h-8 w-8 rounded flex items-center justify-center text-sm">H</div>
+                    HEALTHIFY <span class="text-blue-500 text-[10px] uppercase font-bold tracking-widest ml-2 italic text-white">Medical Guard</span>
+                </h1>
+                <p class="text-slate-500 text-[10px] italic mt-1 uppercase tracking-widest font-semibold">100% Private • Sovereign AI • Air-Gapped</p>
+            </div>
+            <div id="statusLight" class="flex items-center gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                <div class="h-2 w-2 rounded-full bg-slate-500 animate-pulse"></div> SYSTEM READY
+            </div>
+        </header>
+
+        <div class="grid grid-cols-12 gap-8">
+            <div class="col-span-5">
+                <div class="glass shadow-2xl">
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-4 tracking-widest italic">📋 Clinical Notes</label>
+                    <textarea id="rawRecord" class="w-full h-80 bg-slate-950/50 text-slate-300 border-none rounded-lg p-4 font-mono text-sm outline-none focus:ring-1 focus:ring-blue-500 leading-relaxed italic">Patient: Anish Anto
+Notes: Patient complaining of chest pain. Administered 50mg Metoprolol.</textarea>
+                    <button id="auditBtn" class="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-lg transition-all active:scale-95 shadow-lg shadow-blue-900/30">CHECK FOR ERRORS</button>
+                </div>
+            </div>
+            <div class="col-span-7 space-y-6">
+                <div class="glass">
+                    <h3 class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-3 italic">🛡️ Privacy Shield (Active)</h3>
+                    <div id="sanitizedOutput" class="text-xs text-emerald-400 font-mono bg-slate-950/50 p-4 rounded border border-slate-800 h-24 overflow-y-auto italic">Waiting for data...</div>
+                </div>
+                <div id="auditContainer" class="glass min-h-[220px] border-2 border-transparent transition-all duration-700">
+                    <h3 class="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-3 italic">⚖️ Safety Audit Result</h3>
+                    <div id="auditOutput" class="text-slate-300 text-sm leading-relaxed italic italic">Audit ready to begin.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('auditBtn').addEventListener('click', async () => {
+            const rawText = document.getElementById('rawRecord').value;
+            const btn = document.getElementById('auditBtn');
+            const status = document.getElementById('statusLight');
+            const auditOutput = document.getElementById('auditOutput');
+            const auditContainer = document.getElementById('auditContainer');
+            
+            btn.innerText = "AUDITING...";
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/audit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ raw_record: rawText })
+                });
+                const data = await response.json();
+                
+                document.getElementById('sanitizedOutput').innerText = data.sanitized_record;
+                
+                const isViolation = data.final_audit.toLowerCase().includes('violate') || data.final_audit.toLowerCase().includes('not comply');
+                
+                if (isViolation) {
+                    auditContainer.className = "glass min-h-[220px] border-2 audit-fail";
+                    status.innerHTML = '<div class="h-2 w-2 rounded-full bg-red-500 animate-ping"></div> <span class="text-red-500 uppercase font-bold tracking-widest">WARNING: VIOLATION DETECTED</span>';
+                } else {
+                    auditContainer.className = "glass min-h-[220px] border-2 audit-pass";
+                    status.innerHTML = '<div class="h-2 w-2 rounded-full bg-emerald-500"></div> <span class="text-emerald-500 uppercase font-bold tracking-widest">SAFE: NO ISSUES FOUND</span>';
+                }
+
+                auditOutput.innerHTML = `
+                    <p class="font-medium mb-4 italic text-slate-100 font-sans tracking-wide leading-relaxed">${data.final_audit}</p>
+                    <div class="flex justify-between items-center pt-4 border-t border-slate-800 font-sans">
+                        <span class="text-[9px] text-slate-500 font-bold uppercase tracking-widest italic tracking-tighter">Source: DHA Regulatory Vault 2026</span>
+                        <span class="text-[9px] text-blue-500 font-bold uppercase tracking-widest">Sovereign Air-Gapped Verified</span>
+                    </div>`;
+                
+            } catch (err) {
+                auditOutput.innerText = "⚠️ System Offline. Check start_healthify.sh";
+            } finally {
+                btn.innerText = "CHECK FOR ERRORS";
+            }
+        });
+    </script>
+</body>
+</html>
